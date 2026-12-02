@@ -20,6 +20,10 @@ lxb_selectors_state_find(lxb_selectors_t *selectors,
                          lxb_selectors_entry_t *entry);
 
 static lxb_selectors_entry_t *
+lxb_selectors_state_find_forward(lxb_selectors_t *selectors,
+                                 lxb_selectors_entry_t *entry);
+
+static lxb_selectors_entry_t *
 lxb_selectors_state_found_check(lxb_selectors_t *selectors,
                                 lxb_selectors_entry_t *entry);
 
@@ -530,10 +534,51 @@ lxb_selectors_switch_to_found_check(lxb_selectors_t *selectors,
     }
 }
 
+/*
+ * Whether the entry's own search can go on from where it stands.
+ *
+ * A functional pseudo-class holding a selector list - :is(), :where(),
+ * :not(), :has(), :nth-child(... of) - is matched by this state machine and
+ * not by lxb_selectors_match(), which returns true the moment the nested
+ * search is set up.  The combinator that offered the node therefore stopped
+ * its walk over the ancestors, the siblings or the subtree on that node, and
+ * when the nested list says no the walk has to go on from there - entry->node
+ * is where it stopped - instead of the entry being declared not found.  Else
+ * `:is(.a) .b` matches only a .b whose parent is an .a, and not one deeper
+ * down.  Only a combinator that walks can go on; the others offer the one
+ * node and are done with it.
+ */
+lxb_inline bool
+lxb_selectors_can_resume(const lxb_selectors_nested_t *current)
+{
+    switch (current->entry->combinator) {
+        case LXB_CSS_SELECTOR_COMBINATOR_DESCENDANT:
+        case LXB_CSS_SELECTOR_COMBINATOR_FOLLOWING:
+            return true;
+
+        case LXB_CSS_SELECTOR_COMBINATOR_CHILD:
+            return current->forward;
+
+        default:
+            return false;
+    }
+}
+
 lxb_inline void
 lxb_selectors_switch_to_not_found(lxb_selectors_t *selectors,
                                   lxb_selectors_nested_t *current)
 {
+    if (lxb_selectors_can_resume(current)) {
+        if (current->forward) {
+            selectors->state = lxb_selectors_state_find_forward;
+        }
+        else {
+            selectors->state = lxb_selectors_state_find;
+        }
+
+        return;
+    }
+
     if (current->forward) {
         selectors->state = lxb_selectors_state_not_found_forward;
     }
