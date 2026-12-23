@@ -97,7 +97,7 @@ lxb_html_select_selectedness_setting_algorithm(lxb_html_select_element_t *el)
     lxb_status_t status;
     size_t display_size;
     lxb_dom_attr_t *multiple;
-    lxb_html_select_selectedness_ctx_t snctx;
+    lxb_html_select_selectedness_ctx_t snctx = {0};
 
     multiple = lxb_dom_element_attr_by_id(lxb_dom_interface_element(el),
                                            LXB_DOM_ATTR_MULTIPLE);
