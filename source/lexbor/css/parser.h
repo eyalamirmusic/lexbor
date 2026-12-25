@@ -163,6 +163,7 @@ struct lxb_css_parser {
     bool                                loop;
     bool                                fake_null;
     bool                                my_tkz;
+    bool                                skip_declaration_values;
 
     lxb_status_t                        status;
 };
@@ -462,6 +463,23 @@ lxb_css_parser_memory_set(lxb_css_parser_t *parser, lxb_css_memory_t *memory)
     parser->memory = memory;
 }
 
+/*
+ * Consume declaration values without interpreting them. Off by default.
+ *
+ * Declarations come out in the same number and order, with the same offsets
+ * and `important` flag, but their `u` is NULL. Their `type` is that of the
+ * name alone: LXB_CSS_PROPERTY__UNDEF only for a declaration without a name.
+ * They cannot be serialized or given to the style module.
+ *
+ * Set it before parsing. lxb_css_parser_clean() and lxb_css_parser_erase()
+ * keep it.
+ */
+lxb_inline void
+lxb_css_parser_skip_declaration_values_set(lxb_css_parser_t *parser, bool skip)
+{
+    parser->skip_declaration_values = skip;
+}
+
 lxb_inline lxb_css_selectors_t *
 lxb_css_parser_selectors(lxb_css_parser_t *parser)
 {
@@ -663,6 +681,10 @@ lxb_css_parser_memory_noi(lxb_css_parser_t *parser);
 
 LXB_API void
 lxb_css_parser_memory_set_noi(lxb_css_parser_t *parser, lxb_css_memory_t *memory);
+
+LXB_API void
+lxb_css_parser_skip_declaration_values_set_noi(lxb_css_parser_t *parser,
+                                               bool skip);
 
 LXB_API lxb_css_selectors_t *
 lxb_css_parser_selectors_noi(lxb_css_parser_t *parser);

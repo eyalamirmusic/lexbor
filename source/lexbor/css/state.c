@@ -568,18 +568,61 @@ lxb_css_state_declarations_begin(lxb_css_parser_t *parser,
     return &lxb_css_state_declaration;
 }
 
+static bool
+lxb_css_state_declaration_value_skip(lxb_css_parser_t *parser,
+                                     const lxb_css_syntax_token_t *token,
+                                     void *ctx)
+{
+    while (token != NULL && token->type != LXB_CSS_SYNTAX_TOKEN__END) {
+        lxb_css_syntax_parser_consume(parser);
+        token = lxb_css_syntax_parser_token(parser);
+    }
+
+    return lxb_css_parser_success(parser);
+}
+
+static lxb_css_rule_declaration_t *
+lxb_css_state_declaration_create_wo_value(lxb_css_parser_t *parser,
+                                          const lxb_char_t *name, size_t length)
+{
+    const lxb_css_entry_data_t *entry;
+    lxb_css_rule_declaration_t *declar;
+
+    declar = lxb_css_rule_declaration_create(parser->memory);
+    if (declar == NULL) {
+        return NULL;
+    }
+
+    entry = lxb_css_property_by_name(name, length);
+
+    declar->type = (entry != NULL) ? entry->unique : LXB_CSS_PROPERTY__CUSTOM;
+
+    return declar;
+}
+
 static lxb_css_parser_state_f
 lxb_css_state_declaration_name(lxb_css_parser_t *parser,
                                const lxb_css_syntax_token_t *token,
                                void *ctx, void **out_rule)
 {
+    size_t length;
+    const lxb_char_t *name;
     const lxb_css_entry_data_t *entry;
+    lxb_css_parser_state_f state;
     lxb_css_rule_declaration_t *declar;
 
-    declar = lxb_css_declaration_create(parser,
-                                        lxb_css_syntax_token_ident(token)->data,
-                                        lxb_css_syntax_token_ident(token)->length,
-                                        &entry);
+    name = lxb_css_syntax_token_ident(token)->data;
+    length = lxb_css_syntax_token_ident(token)->length;
+
+    if (parser->skip_declaration_values) {
+        declar = lxb_css_state_declaration_create_wo_value(parser, name, length);
+        state = lxb_css_state_declaration_value_skip;
+    }
+    else {
+        declar = lxb_css_declaration_create(parser, name, length, &entry);
+        state = (declar != NULL) ? entry->state : NULL;
+    }
+
     if (declar == NULL) {
         (void) lxb_css_parser_memory_fail_null(parser);
         return NULL;
@@ -592,7 +635,7 @@ lxb_css_state_declaration_name(lxb_css_parser_t *parser,
                                 + lxb_css_syntax_token_base(token)->length;
     *out_rule = declar;
 
-    return entry->state;
+    return state;
 }
 
 static lxb_status_t
@@ -613,7 +656,7 @@ lxb_css_state_declaration_end(lxb_css_parser_t *parser,
     declar->offset.important_end = offset->important_end;
     declar->important = important;
 
-    if (failed) {
+    if (failed && !parser->skip_declaration_values) {
         lxb_css_rule_declaration_destroy(declar, false);
 
         undef = lxb_css_property__undef_create(parser->memory);

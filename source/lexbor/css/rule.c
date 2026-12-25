@@ -548,6 +548,10 @@ lxb_css_rule_declaration_serialize(const lxb_css_rule_declaration_t *declaration
     static const lxb_char_t cl_str[] = ": ";
     static const lxb_char_t imp_str[] = " !important";
 
+    if (declaration->u.user == NULL) {
+        return LXB_STATUS_ERROR_OBJECT_IS_NULL;
+    }
+
     data = lxb_css_property_by_id(declaration->type);
     if (data == NULL) {
         return LXB_STATUS_ERROR_NOT_EXISTS;
@@ -594,5 +598,9 @@ lxb_status_t
 lxb_css_rule_declaration_serialize_name(const lxb_css_rule_declaration_t *declr,
                                         lexbor_serialize_cb_f cb, void *ctx)
 {
+    if (declr->u.user == NULL) {
+        return LXB_STATUS_ERROR_OBJECT_IS_NULL;
+    }
+
     return lxb_css_property_serialize_name(declr->u.user, declr->type, cb, ctx);
 }

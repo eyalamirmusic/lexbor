@@ -94,6 +94,7 @@ lxb_css_parser_init(lxb_css_parser_t *parser, lxb_css_syntax_tokenizer_t *tkz)
     parser->stage = LXB_CSS_PARSER_CLEAN;
     parser->status = LXB_STATUS_OK;
     parser->fake_null = false;
+    parser->skip_declaration_values = false;
     parser->token_end.type = LXB_CSS_SYNTAX_TOKEN__END;
 
     return LXB_STATUS_OK;
@@ -395,6 +396,13 @@ void
 lxb_css_parser_memory_set_noi(lxb_css_parser_t *parser, lxb_css_memory_t *memory)
 {
     lxb_css_parser_memory_set(parser, memory);
+}
+
+void
+lxb_css_parser_skip_declaration_values_set_noi(lxb_css_parser_t *parser,
+                                               bool skip)
+{
+    lxb_css_parser_skip_declaration_values_set(parser, skip);
 }
 
 lxb_css_selectors_t *
